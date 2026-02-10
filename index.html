@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>San Valentín 💘</title>
+
+  <style>
+    :root{
+      --bg1:#ffdde1;
+      --bg2:#ee9ca7;
+      --accent:#ff3b7b;
+      --card: rgba(255,255,255,.88);
+      --text:#2b2b2b;
+    }
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, var(--bg1), var(--bg2));
+      overflow:hidden;
+    }
+
+    .card{
+      width:min(560px, 92vw);
+      background: var(--card);
+      border-radius: 24px;
+      padding: 22px;
+      text-align:center;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.18);
+      border: 1px solid rgba(255,255,255,0.6);
+      backdrop-filter: blur(6px);
+      position: relative;
+      z-index: 2;
+    }
+
+    .gif{
+      width: 240px;
+      height: 240px;
+      object-fit: cover;
+      border-radius: 18px;
+      display:block;
+      margin: 0 auto 14px;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.12);
+      background: rgba(255,255,255,0.5);
+    }
+
+    h1{
+      margin: 10px 0 8px;
+      color: var(--text);
+      font-size: 1.65rem;
+      line-height: 1.2;
+    }
+    .sub{
+      margin:0 0 16px;
+      color:#444;
+      font-size: 1rem;
+    }
+
+    /* ✅ Botonera SIEMPRE visible */
+    .btnArea{
+      position: relative;            /* para mover NO dentro de este área */
+      width: 100%;
+      height: 90px;                  /* espacio para que NO se mueva sin tapar */
+      display: grid;
+      place-items: center;
+      margin-top: 10px;
+    }
+
+    #yesBtn{
+      border:none;
+      padding:12px 22px;
+      border-radius: 999px;
+      font-size: 1rem;
+      cursor:pointer;
+      font-weight: 800;
+      background: var(--accent);
+      color: white;
+      z-index: 2;
+    }
+
+    /* ✅ NO se puede mover sin romper el layout */
+    #noBtn{
+      border:none;
+      padding:12px 22px;
+      border-radius: 999px;
+      font-size: 1rem;
+      cursor:pointer;
+      font-weight: 800;
+      background: white;
+      color: var(--accent);
+      border: 2px solid var(--accent);
+
+      position: absolute;            /* se mueve dentro del área */
+      left: 70%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      transition: left .12s ease, top .12s ease;
+    }
+
+    #bigHeart{
+      font-size: 52px;
+      margin-top: 10px;
+      display:none;
+    }
+
+    .warn{
+      display:none;
+      margin-top: 10px;
+      font-size: .95rem;
+      color: #b00020;
+      background: rgba(255,255,255,.7);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    /* =========================
+       ❤️ SOLO AGREGADO: corazones
+       ========================= */
+    .heart-float{
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 1;            /* detrás de la card (card tiene z-index:2) */
+      pointer-events: none;  /* no bloquea clicks */
+      opacity: 0.85;
+      animation: heartUp linear forwards;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.12));
+    }
+
+    @keyframes heartUp{
+      from { transform: translateY(110vh); opacity: 0; }
+      10%  { opacity: 0.9; }
+      to   { transform: translateY(-20vh); opacity: 0; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <!-- ✅ INICIO = acepto.gif (Minion) -->
+    <img id="mainGif" class="gif" src="acepto.gif" alt="gif inicio">
+
+    <h1 id="titleText">¿Quisieras ser mi cita de San Valentín LU? 💘</h1>
+    <p class="sub" id="subText">Prometo que lo pasaremos bonito pequeña 🥰</p>
+
+    <!-- ✅ Aquí SIEMPRE se ven los dos botones -->
+    <div class="btnArea" id="btnArea">
+      <button id="yesBtn">Sí 💖</button>
+      <button id="noBtn">No 😅</button>
+    </div>
+
+    <div id="bigHeart">❤️</div>
+
+    <div class="warn" id="warnBox"></div>
+  </div>
+
+  <script>
+    const noBtn = document.getElementById("noBtn");
+    const yesBtn = document.getElementById("yesBtn");
+    const mainGif = document.getElementById("mainGif");
+    const titleText = document.getElementById("titleText");
+    const subText = document.getElementById("subText");
+    const bigHeart = document.getElementById("bigHeart");
+    const btnArea = document.getElementById("btnArea");
+    const warnBox = document.getElementById("warnBox");
+
+    function showWarn(msg){
+      warnBox.style.display = "block";
+      warnBox.textContent = msg;
+    }
+
+    // Si no encuentra el GIF, te avisa qué revisar
+    mainGif.addEventListener("error", () => {
+      showWarn("No se encontró el GIF. Revisa que estén en la misma carpeta que index.html y que se llamen EXACTO: acepto.gif e inicio.gif (sin .webp o .png oculto).");
+    });
+
+    function moveNoInsideArea(){
+      const padding = 10;
+      const areaRect = btnArea.getBoundingClientRect();
+
+      const btnW = noBtn.offsetWidth;
+      const btnH = noBtn.offsetHeight;
+
+      const maxX = areaRect.width - btnW - padding;
+      const maxY = areaRect.height - btnH - padding;
+
+      const x = padding + Math.floor(Math.random() * Math.max(1, maxX));
+      const y = padding + Math.floor(Math.random() * Math.max(1, maxY));
+
+      noBtn.style.left = x + "px";
+      noBtn.style.top  = y + "px";
+      noBtn.style.transform = "translate(0, 0)";
+    }
+
+    // ✅ NO se mueve SOLO al click
+    noBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      moveNoInsideArea();
+    });
+
+    // ✅ Al presionar SÍ: cambia al primer gif (BT21) = inicio.gif
+    yesBtn.addEventListener("click", () => {
+      titleText.textContent = "¡Sabía que aceptarías mi pequeña capibara!";
+      subText.textContent = "❤️";
+
+      mainGif.src = "inicio.gif";     // FINAL = BT21
+      bigHeart.style.display = "block";
+
+      noBtn.style.display = "none";
+      yesBtn.disabled = true;
+      yesBtn.textContent = "🥰🥰🥰";
+      yesBtn.style.cursor = "default";
+    });
+
+    /* =========================
+       ❤️ SOLO AGREGADO: crear corazones
+       ========================= */
+    function spawnHeart() {
+      const heart = document.createElement("div");
+      heart.className = "heart-float";
+      heart.textContent = Math.random() > 0.5 ? "💗" : "💖";
+
+      const size = 14 + Math.random() * 20;
+      heart.style.fontSize = size + "px";
+      heart.style.left = (Math.random() * 100) + "vw";
+      heart.style.animationDuration = (3 + Math.random() * 4) + "s";
+
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), 8000);
+    }
+    setInterval(spawnHeart, 150);
+  </script>
+</body>
+</html>
